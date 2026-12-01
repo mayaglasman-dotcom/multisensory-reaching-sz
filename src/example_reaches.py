@@ -14,9 +14,10 @@ from q1_final import SR, DT, LP, fname, add_lowpass, onset_trim
 R = str(RESULTS_DIR) + "/"; FIG_DIR.mkdir(parents=True, exist_ok=True)
 INK, MUTED, GRID = "#2b2b2a", "#6b6a64", "#e6e5e0"
 COL = ("#2a78d6", "#eb6834")
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
                      "text.color": INK, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True})
+import ebrstyle as E
 
 q = pd.read_csv(R + "q1_final_trials.csv")
 j = pd.read_csv(R + "final_measures_trials.csv")[["Subject", "Trial", "whole"]]
@@ -87,13 +88,16 @@ def best_pair(kind):
     return best[1], best[2]
 
 
-pairs = [("A", "Same movement time and path smoothness, uneven vs. even speed", best_pair("same_speed")),
-         ("B", "Same path smoothness, both even speed, one fast and one slow", best_pair("speed"))]
-fig = plt.figure(figsize=(18, 9.5))
-gs = fig.add_gridspec(2, 4, left=0.03, right=0.985, top=0.92, bottom=0.14, hspace=0.95, wspace=0.3, width_ratios=[1.6, 1, 1, 1])
+pairs = [("a", "Same movement time and path smoothness, uneven vs. even speed", best_pair("same_speed")),
+         ("b", "Same path smoothness, both even speed, one fast and one slow", best_pair("speed"))]
+E.begin(9)
+fig = plt.figure(figsize=(9, 9.4))
+rows = fig.subfigures(2, 1, hspace=0.02)
 for r, (lab, title, (hi, lo)) in enumerate(pairs):
-    ax3 = fig.add_subplot(gs[r, 0], projection="3d")
-    axs = [fig.add_subplot(gs[r, c]) for c in (1, 2, 3)]
+    sf = rows[r]
+    gs = sf.add_gridspec(1, 4, left=0.02, right=0.99, top=0.84, bottom=0.24, wspace=0.75, width_ratios=[1.45, 1, 1, 1])
+    ax3 = sf.add_subplot(gs[0, 0], projection="3d")
+    axs = [sf.add_subplot(gs[0, c]) for c in (1, 2, 3)]
     print(f"{lab}: {hi.Visibility}; {hi.Group} {hi.Subject} trial {hi.Trial} vs {lo.Group} {lo.Subject} trial {lo.Trial}")
     handles = []
     for k, row in enumerate((hi, lo)):
@@ -112,17 +116,18 @@ for r, (lab, title, (hi, lo)) in enumerate(pairs):
         handles += axs[0].plot(D[:, 0], D[:, 2], color=col, marker="o", ms=3, label=name)
         axs[1].plot(tt, v * 100, color=col, marker="o", ms=3)
         axs[2].plot(tt, jk, color=col, marker="o", ms=3)
-    ax3.set_xlabel("Left–right (cm)", labelpad=2); ax3.set_ylabel("Forward (cm)", labelpad=2); ax3.set_zlabel("Up–down (cm)", labelpad=2)
-    ax3.set_box_aspect((1, 1, 1), zoom=1.2); ax3.view_init(elev=20, azim=-60); ax3.tick_params(labelsize=8, pad=0)
+    ax3.set_xlabel("Left–right", labelpad=-4); ax3.set_ylabel("Forward", labelpad=-4); ax3.set_zlabel("Up–down", labelpad=-4)
+    ax3.set_box_aspect((1, 1, 1), zoom=1.2); ax3.view_init(elev=20, azim=-60); ax3.tick_params(labelsize=E.fs(8), pad=0)
     lim = np.array([ax3.get_xlim3d(), ax3.get_ylim3d(), ax3.get_zlim3d()]); c, h = lim.mean(1), (lim[:, 1] - lim[:, 0]).max() / 2
     ax3.set_xlim3d(c[0] - h, c[0] + h); ax3.set_ylim3d(c[1] - h, c[1] + h); ax3.set_zlim3d(c[2] - h, c[2] + h)
-    ax3.set_title(f"{lab}  {title}\n3D path (square = start, star = target), cm", loc="left", fontsize=11)
+    sf.text(0.0, 0.985, lab, fontsize=E.fs(13), fontweight="bold", va="top")
+    sf.text(0.03, 0.985, title, fontsize=E.fs(11), va="top")
+    ax3.set_title("3D path\n(square = start, star = target)", loc="left", fontsize=E.fs(10))
     axs[0].set(xlabel="Left–right (cm)", ylabel="Forward (cm)"); axs[0].set_aspect("equal", adjustable="datalim")
-    axs[1].set(xlabel="Time from movement onset (ms)", ylabel="Hand speed (cm/s)")
-    axs[2].set(xlabel="Time from movement onset (ms)", ylabel="Jerk (m/s³)")
-    axs[0].set_title("Path seen from above", loc="left", fontsize=11)
-    axs[1].set_title("Speed", loc="left", fontsize=11); axs[2].set_title("Jerk", loc="left", fontsize=11)
-    fig.legend(handles=handles, fontsize=9, loc="upper left", frameon=False,
-               bbox_to_anchor=(0.03, axs[0].get_position().y0 - 0.075))
-fig.savefig(str(FIG_DIR / "example_reaches.png"), dpi=300)
+    axs[1].set(xlabel="Time from onset (ms)", ylabel="Hand speed (cm/s)")
+    axs[2].set(xlabel="Time from onset (ms)", ylabel="Jerk (m/s³)")
+    axs[0].set_title("Path seen from above", loc="left", fontsize=E.fs(11))
+    axs[1].set_title("Speed", loc="left", fontsize=E.fs(11)); axs[2].set_title("Jerk", loc="left", fontsize=E.fs(11))
+    sf.legend(handles=handles, fontsize=E.fs(9), loc="lower left", frameon=False, bbox_to_anchor=(0.0, 0.0))
+fig.savefig(str(FIG_DIR / "example_reaches.png"), dpi=600, bbox_inches="tight")
 print("saved", FIG_DIR / "example_reaches.png")

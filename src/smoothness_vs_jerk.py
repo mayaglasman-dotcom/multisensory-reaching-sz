@@ -9,9 +9,10 @@ from config import RESULTS_DIR, FIG_DIR
 R = str(RESULTS_DIR) + "/"; FIG_DIR.mkdir(parents=True, exist_ok=True)
 C = {"control": "#2a78d6", "patient": "#eb6834"}; LAB = {"control": "Controls", "patient": "Patients"}
 INK, MUTED, GRID = "#2b2b2a", "#6b6a64", "#e6e5e0"
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
                      "text.color": INK, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True})
+import ebrstyle as E
 
 # trial-level jerk (whole reach), movement time, and smoothness, matched by participant and trial
 jerk = pd.read_csv(R + "final_measures_trials.csv")[["Group", "Subject", "Trial", "Visibility", "whole"]]
@@ -70,13 +71,14 @@ for lab, r, p in out:
 W.to_csv(R + "smoothness_vs_jerk_within.csv", index=False)
 
 # figure
-fig, axs = plt.subplots(1, 3, figsize=(14, 4.6), gridspec_kw={"width_ratios": [1, 1, 0.8]})
+E.begin(10)
+fig, axs = plt.subplots(1, 3, figsize=(10, 4.2), gridspec_kw={"width_ratios": [1, 1, 1]})
 ax = axs[0]
 for g in C:
     d = S[S.Group == g]; ax.scatter(d.whole, d.smooth_duration, s=30, color=C[g], edgecolor="white", linewidth=0.6, label=LAB[g], zorder=3)
 ax.set(xlabel="Whole-reach jerk (log)", ylabel="Path smoothness (mean R²)")
-ax.set_title(f"A  Participants\n{fmt(*stats.spearmanr(S.whole, S.smooth_duration))}", loc="left", fontsize=11)
-ax.legend(frameon=False, loc="lower right")
+ax.set_title(f"a  Participants\n{fmt(*stats.spearmanr(S.whole, S.smooth_duration))}", loc="left", fontsize=E.fs(11))
+ax.legend(frameon=False, loc="lower left")
 
 ax = axs[1]
 S["jerk_adj"] = resid(S.whole.to_numpy(), S.log_mt.to_numpy()); S["smooth_adj"] = resid(S.smooth_duration.to_numpy(), S.log_mt.to_numpy())
@@ -84,8 +86,8 @@ for g in C:
     d = S[S.Group == g]; ax.scatter(d.jerk_adj, d.smooth_adj, s=30, color=C[g], edgecolor="white", linewidth=0.6, zorder=3)
 lr = stats.linregress(S.jerk_adj, S.smooth_adj); xs = np.linspace(S.jerk_adj.min(), S.jerk_adj.max(), 20)
 ax.plot(xs, lr.intercept + lr.slope * xs, color=INK, lw=1.2)
-ax.set(xlabel="Jerk, movement time held constant", ylabel="Smoothness, movement time held constant")
-ax.set_title(f"B  Participants, same movement time\n{fmt(pr, pp)}", loc="left", fontsize=11)
+ax.set(xlabel="Jerk\n(movement time controlled)", ylabel="Smoothness\n(movement time controlled)")
+ax.set_title(f"b  Participants\n{fmt(pr, pp)}", loc="left", fontsize=E.fs(11))
 
 ax = axs[2]
 rng = np.random.default_rng(0)
@@ -96,9 +98,9 @@ for i, c in enumerate(("raw", "held")):
         v = W[W.Group == g][c]; ax.scatter(i + rng.uniform(-0.06, 0.06, len(v)), v, s=18, color=C[g], edgecolor="white", linewidth=0.5, zorder=3)
     ax.plot([i - 0.2, i + 0.2], [W[c].median()] * 2, color=INK, lw=2.5, zorder=4)
 ax.axhline(0, color=MUTED, lw=0.8, ls=":")
-ax.set_xticks([0, 1], ["All trials", "Same movement\ntime"]); ax.set_xlim(-0.5, 1.5); ax.grid(axis="x", visible=False)
-ax.set_ylabel("Trial-by-trial correlation, jerk vs. smoothness (ρ)")
-ax.set_title("C  Within each participant", loc="left", fontsize=11)
+ax.set_xticks([0, 1], ["All trials", "Movement time\ncontrolled"]); ax.set_xlim(-0.5, 1.5); ax.grid(axis="x", visible=False)
+ax.set_ylabel("Trial-by-trial correlation (ρ),\njerk vs. smoothness")
+ax.set_title("c  Within each\nparticipant", loc="left", fontsize=E.fs(11))
 fig.tight_layout()
-fig.savefig(str(FIG_DIR / "smoothness_vs_jerk.png"), dpi=300)
+fig.savefig(str(FIG_DIR / "smoothness_vs_jerk.png"), dpi=600)
 print("saved", FIG_DIR / "smoothness_vs_jerk.png")

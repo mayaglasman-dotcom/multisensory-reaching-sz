@@ -9,9 +9,10 @@ from config import RESULTS_DIR, FIG_DIR
 R = str(RESULTS_DIR) + "/"; FIG_DIR.mkdir(parents=True, exist_ok=True)
 C = {"control": "#2a78d6", "patient": "#eb6834"}; LAB = {"control": "Controls", "patient": "Patients"}
 INK, MUTED, GRID = "#2b2b2a", "#6b6a64", "#e6e5e0"
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
                      "text.color": INK, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True})
+import ebrstyle as E
 
 
 def fmt(r, p):
@@ -49,7 +50,8 @@ for c, lab in (("smooth", "Path smoothness"), ("dir", "Directness")):
     print(line)
 W.to_csv(R + "path_measures_vs_mt_within.csv", index=False)
 
-fig, axs = plt.subplots(2, 2, figsize=(11, 8.5))
+E.begin(9)
+fig, axs = plt.subplots(2, 2, figsize=(9, 7.6))
 for k, (c, lab) in enumerate(MEAS[:2]):
     ax = axs[0, k]
     for g in C:
@@ -58,7 +60,7 @@ for k, (c, lab) in enumerate(MEAS[:2]):
         lr = stats.linregress(d.duration, d[c]); xs = np.linspace(d.duration.min(), d.duration.max(), 20)
         ax.plot(xs, lr.intercept + lr.slope * xs, color=C[g], lw=1.5)
     ax.set(xlabel="Mean movement time (s)", ylabel=lab)
-    ax.set_title(f"{'AB'[k]}  Participants\n{fmt(*stats.spearmanr(S[c], S.duration))}", loc="left", fontsize=11)
+    ax.set_title(f"{'ab'[k]}  Participants\n{fmt(*stats.spearmanr(S[c], S.duration))}", loc="left", fontsize=E.fs(11))
     if k == 0:
         ax.legend(frameon=False)
 rng = np.random.default_rng(0)
@@ -70,8 +72,8 @@ for k, (c, lab) in enumerate((("smooth", "path smoothness"), ("dir", "directness
         ax.plot([i - 0.25, i + 0.25], [d.median()] * 2, color=INK, lw=2.5, zorder=4)
     ax.axhline(0, color=MUTED, lw=0.8, ls=":")
     ax.set_xticks([0, 1], [LAB[g] for g in C]); ax.set_xlim(-0.6, 1.6); ax.grid(axis="x", visible=False)
-    ax.set_ylabel(f"Trial-by-trial ρ, {lab} vs. movement time")
-    ax.set_title(f"{'CD'[k]}  Within each participant\nmedian ρ = {W[c].median():.2f}", loc="left", fontsize=11)
+    ax.set_ylabel(f"Trial-by-trial ρ,\n{lab} vs. movement time")
+    ax.set_title(f"{'cd'[k]}  Within each participant\nmedian ρ = {W[c].median():.2f}", loc="left", fontsize=E.fs(11))
 fig.tight_layout(h_pad=2.5)
-fig.savefig(str(FIG_DIR / "path_measures_vs_movement_time.png"), dpi=300)
+fig.savefig(str(FIG_DIR / "path_measures_vs_movement_time.png"), dpi=600)
 print("saved", FIG_DIR / "path_measures_vs_movement_time.png")
